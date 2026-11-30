@@ -1,0 +1,11 @@
+{
+  "name": "claude-mods-public",
+  "owner": { "name": "Cisco" },
+  "plugins": [
+    { "name": "delete-guard", "source": "./delete-guard" },
+    { "name": "mulligan", "source": "./mulligan" },
+    { "name": "catchup", "source": "./catchup" },
+    { "name": "auto-effort", "source": "./auto-effort" },
+    { "name": "rain-check", "source": "./rain-check" }
+  ]
+}

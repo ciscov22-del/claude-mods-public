@@ -1,0 +1,1 @@
+{ "name": "mulligan", "version": "0.1.0", "description": "Safety copy of files before risky shell commands; /mulligan lists them, /mulligan restore puts them back" }

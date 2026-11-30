@@ -1,0 +1,5 @@
+{
+  "name": "auto-effort",
+  "version": "0.1.0",
+  "description": "Think light on easy messages, hard on heavy ones - picks the effort level per message"
+}

@@ -1,0 +1,1 @@
+{ "name": "delete-guard", "version": "0.1.0", "description": "Before a shell command deletes or overwrites files, list exactly what it touches and ask the person first" }

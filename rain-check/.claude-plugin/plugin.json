@@ -1,0 +1,1 @@
+{ "name": "rain-check", "version": "0.1.0", "description": "When the Claude plan limit is reached, hold the typed message and send it by itself when the limit resets" }

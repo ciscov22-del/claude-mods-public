@@ -1,0 +1,5 @@
+{
+  "name": "catchup",
+  "version": "0.1.0",
+  "description": "Puts the open-items list and the recall commands into every session, so a cold start already knows what is unfinished"
+}

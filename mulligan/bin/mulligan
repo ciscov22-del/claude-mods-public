@@ -1,0 +1,55 @@
+#!/bin/bash
+# mulligan - safety copies before risky commands (used by the Claude Code "mulligan" mod, 2026-11-29)
+#   mulligan snap "<command>" PATH...   copy PATHs (under $HOME only, max 2 GB) into a new snapshot
+#   mulligan list                        show recent snapshots
+#   mulligan restore [N]                 put back snapshot N (default newest, 1 = newest); existing files are kept as *.mulligan-bak
+# Snapshots: ~/.local/share/mulligan/<time>/ (files under root/, the command in command.txt). Keeps the newest 30.
+# Safety: with HOME unset, the "$HOME/*" pattern below would match the whole filesystem.
+[ -n "$HOME" ] || { echo "mulligan: HOME is not set; refusing to run" >&2; exit 1; }
+D=~/.local/share/mulligan; mkdir -p "$D"
+case "$1" in
+  snap)
+    cmd=$2; shift 2; paths=()
+    for p in "$@"; do
+      if [[ "$p" == *[\*\?\[]* ]]; then mapfile -t ex < <(compgen -G "$p"); else ex=("$p"); fi
+      for q in "${ex[@]}"; do r=$(realpath -e -- "$q" 2>/dev/null) || continue; case "$r" in $HOME/*) paths+=("$r");; esac; done
+    done
+    [ ${#paths[@]} -eq 0 ] && exit 0
+    size=$(du -scb -- "${paths[@]}" 2>/dev/null | tail -1 | cut -f1)
+    [ "${size:-0}" -gt 2147483648 ] && { echo "too big to snapshot ($((size/1048576)) MB)"; exit 0; }
+    s="$D/$(date +%F_%H-%M-%S)_$$"; mkdir -p "$s/root"
+    # Copy with rsync -aR, which recreates the full source path under root/.
+    # NOT `cp -a --parents`: that fails outright on a DIRECTORY given as an absolute
+    # path ("are the same file", exit 1) and copies nothing. It only ever worked for
+    # single files, and `2>/dev/null` hid the failure for every folder - found 2026-11-30
+    # when `rm -rf ~/mulligan-test` produced a snapshot with an empty root/.
+    # Errors now go to a log instead of /dev/null, so a silent miss cannot happen again.
+    if command -v rsync >/dev/null; then
+      rsync -aR -- "${paths[@]}" "$s/root/" 2>>"$s/errors.log"
+    else
+      ( cd / && cp -a --parents -- "${paths[@]#/}" "$s/root/" ) 2>>"$s/errors.log"
+    fi
+    printf '%s\n' "$cmd" > "$s/command.txt"; printf '%s\n' "${paths[@]}" > "$s/paths.txt"
+    # Verify something actually landed. A snapshot that saved nothing is worse than none,
+    # because it looks like a safety net and is not one.
+    saved=$(find "$s/root" \( -type f -o -type l \) -printf . 2>/dev/null | wc -c)
+    [ -s "$s/errors.log" ] || rm -f "$s/errors.log"
+    ls -1d "$D"/*/ 2>/dev/null | head -n -30 | while read -r old; do rm -rf -- "$old"; done
+    if [ "${saved:-0}" -eq 0 ]; then
+      echo "WARNING: snapshot $(basename "$s") saved NO files - there is no undo for this command"
+      [ -f "$s/errors.log" ] && echo "  reason: $(head -1 "$s/errors.log")"
+      exit 0
+    fi
+    echo "snapshot $(basename "$s") ($saved file(s), $(( ${size:-0} / 1024 )) KB)";;
+  list)
+    i=0; for s in $(ls -1d "$D"/*/ 2>/dev/null | sort -r | head -10); do i=$((i+1))
+      echo "$i) $(basename "$s" | cut -d_ -f1-2 | tr _ ' ')  $(wc -l < "$s/paths.txt") item(s)  -  $(head -c 90 "$s/command.txt")"; done
+    [ $i -eq 0 ] && echo "No safety copies yet."; true;;
+  restore)
+    n=${2:-1}; s=$(ls -1d "$D"/*/ 2>/dev/null | sort -r | sed -n "${n}p"); s=${s%/}; [ -z "$s" ] && { echo "No such snapshot."; exit 1; }
+    cnt=0
+    while IFS= read -r -d '' f; do rel=${f#"$s/root"}; [ -e "$rel" ] && [ ! -d "$rel" ] && cp -a -- "$rel" "$rel.mulligan-bak"
+      mkdir -p -- "$(dirname "$rel")"; cp -a -- "$f" "$rel" && cnt=$((cnt+1)); done < <(find "$s/root" \( -type f -o -type l \) -print0)
+    echo "Restored $cnt file(s) from $(basename "$s"). Anything it replaced was kept as *.mulligan-bak";;
+  *) sed -n 2,6p "$0";;
+esac
