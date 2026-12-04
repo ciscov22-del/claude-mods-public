@@ -1,8 +1,8 @@
-# Five Claude Code mods — safety rails and a memory of what's unfinished
+# Seven Claude Code mods — safety rails and a memory of what's unfinished
 
 > ## Read this first
 >
-> **This is a field note, not a product.** These are five small mods I built for my own
+> **This is a field note, not a product.** These are seven small mods I built for my own
 > machine while working in Claude Code. They do what I needed them to do, on my setup.
 > I'm putting them here because I think they're worth the community knowing about — not
 > because I'm offering them as software.
@@ -30,6 +30,8 @@
 | **`catchup`** | Reads your `OPEN.md` into every new session, so a fresh session already knows what's unfinished instead of starting blind. |
 | **`auto-effort`** | Picks the thinking effort per message — low for "open that file", high for "why is this broken" — so easy things stay cheap. |
 | **`rain-check`** | When you hit a usage limit mid-thought, holds your prompt and submits it automatically once the limit resets, instead of losing it. |
+| **`trimmer`** | Cleans long, noisy shell output before Claude reads it — colour codes, progress-bar redraws, repeated lines, and the long middle of huge outputs — to save tokens. The full output is kept on disk. |
+| **`cache-watch`** | Warns you when the answering model quietly changes mid-session, or when a turn rewrites the whole prompt cache — two silent ways a usage limit disappears in an hour. `/cache` shows the last turn's numbers. |
 
 Each is independent. Install only the ones you want.
 
@@ -42,7 +44,7 @@ In a Claude Code terminal session:
 ```
 
 Press `y` to add the marketplace, then pick a scope. Swap `delete-guard` for whichever mod
-you want — `mulligan`, `catchup`, `auto-effort`, `rain-check`.
+you want — `mulligan`, `catchup`, `auto-effort`, `rain-check`, `trimmer`, `cache-watch`.
 
 **`mulligan` needs one extra step.** Its hook drives a shell script that has to be on your
 PATH, and the install doesn't put it there:
@@ -76,6 +78,14 @@ Being blunt about this, because two of them are not passive:
   your text. It can guess wrong. `/effort-auto off` stops it.
 - **`rain-check` holds and later auto-submits your prompt.** It will send a message on your
   behalf after a reset. `/rain-check clear` drops anything held.
+- **`trimmer` changes what Claude sees from shell commands.** Outputs over 250 lines keep
+  the first 100 and last 60 lines plus up to 30 error/warning lines from the middle; the
+  whole output is saved to `~/.cache/trimmer/` (20 rotating files) and the note says where.
+  File reads (`cat`, `grep`, `git diff`...) are only cleaned, never cut; commands that
+  delete or change things are never touched. **Claude can miss something in a cut middle.**
+  Put `notrim` in a command to skip it once; `/trimmer off` turns it off.
+- **`cache-watch` only watches.** It shows a toast; if an executable exists at
+  `~/.local/bin/claude-needs-you` it runs it too (use it to play a sound). Nothing else.
 
 None of them send anything over the network. None of them read anything outside the paths
 described above.

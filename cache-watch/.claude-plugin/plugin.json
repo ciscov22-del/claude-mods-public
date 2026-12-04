@@ -1,0 +1,5 @@
+{
+  "name": "cache-watch",
+  "version": "0.1.0",
+  "description": "Chimes when the model silently changes or a turn rewrites the whole prompt cache - the two things that burned the 5-hour cap"
+}

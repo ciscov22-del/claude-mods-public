@@ -1,0 +1,1 @@
+{ "name": "trimmer", "version": "0.1.1", "description": "Cleans long, noisy shell output before Claude reads it (colour codes, progress bars, repeats, the long middle) to save tokens; full copy kept on disk", "types": "./types/index.d.ts" }
